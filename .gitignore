@@ -1,0 +1,40 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Generated output files
+generated_image.png
+generated_audio.mp3
+temp_uploaded_file.pdf
+
+# Environment variables
+.env
+*.env
+
+# Hugging Face / Torch model cache
+.cache/
+*.bin
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+
+# Editor & OS files
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Logs
+*.log
