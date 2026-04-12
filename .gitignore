@@ -13,10 +13,14 @@ __pycache__/
 generated_image.png
 generated_audio.mp3
 temp_uploaded_file.pdf
+artifacts/
 
 # Environment variables
 .env
+.env.*
 *.env
+!.env.example
+.streamlit/secrets.toml
 
 # Hugging Face / Torch model cache
 .cache/

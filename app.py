@@ -1,237 +1,347 @@
+from __future__ import annotations
+
+import html
+import hashlib
 import os
-import time
+from pathlib import Path
+
 import streamlit as st
-from backend import setup_rag_components, generate_text_response, generate_image, generate_audio
 
-st.set_page_config(page_title="Multi Tasker AI", layout="wide", page_icon="🚀")
-
-if "app_loaded" not in st.session_state:
-    st.session_state.app_loaded = False
-if "current_mode" not in st.session_state:
-    st.session_state.current_mode = "Text"
-if "text_messages" not in st.session_state:
-    st.session_state.text_messages = []
-if "image_messages" not in st.session_state:
-    st.session_state.image_messages = []
-if "audio_messages" not in st.session_state:
-    st.session_state.audio_messages = []
-if "rag_retriever" not in st.session_state:
-    st.session_state.rag_retriever = None
-if "text_uploaded_file_name" not in st.session_state:
-    st.session_state.text_uploaded_file_name = None
-if "selected_image_model" not in st.session_state:
-    st.session_state.selected_image_model = "runwayml/stable-diffusion-v1-5"
-if "elevenlabs_key" not in st.session_state:
-    st.session_state.elevenlabs_key = ""
-if "image_prompt_buffer" not in st.session_state:
-    st.session_state.image_prompt_buffer = ""
-if "audio_prompt_buffer" not in st.session_state:
-    st.session_state.audio_prompt_buffer = ""
-
-@st.cache_resource(show_spinner="Processing PDF...")
-def load_rag_retriever(file_bytes: bytes, file_name: str):
-    return setup_rag_components(file_bytes)
-
-st.markdown(
-    """
-    <style>
-    .main .block-container {
-        padding-bottom: 8rem;
-    }
-    [data-testid="stChatInput"] {
-        position: sticky;
-        bottom: 1.1rem;
-        background: transparent;
-        padding: 0;
-        margin-top: 1.5rem;
-    }
-    [data-testid="stChatInput"] > div {
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        background: rgba(17, 19, 28, 0.95);
-        border-radius: 20px;
-        padding: 0.8rem 1rem;
-        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
-    }
-    [data-testid="stChatInputTextarea"] textarea {
-        min-height: 1.2rem;
-        font-size: 0.95rem;
-        border: none !important;
-        background: transparent !important;
-        color: #fff !important;
-    }
-    [data-testid="stChatInputTextarea"] textarea::placeholder {
-        color: rgba(255, 255, 255, 0.7);
-    }
-    [data-testid="stChatInputSubmitButton"] button {
-        border-radius: 14px !important;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
+from backend import (
+    AUDIO_MODEL_NAME,
+    DEFAULT_IMAGE_MODEL,
+    IMAGE_MODELS,
+    TEXT_MODEL_NAME,
+    generate_audio,
+    generate_image,
+    generate_text_response,
+    setup_rag_components,
+)
+from ui import (
+    MODE_CONFIG,
+    THEMES,
+    apply_theme,
+    build_message,
+    initialize_session_state,
+    render_empty_state,
+    render_hero,
+    render_message,
+    render_sidebar_brand,
+    render_status_panel,
 )
 
-if not st.session_state.app_loaded:
-    st.title("🚀 Multi Tasker AI")
-    st.markdown("Your multitool for Text, Image, and Audio generation.")
-    with st.spinner("Initializing..."):
-        time.sleep(1.2)
-    st.session_state.app_loaded = True
-    st.rerun()
+st.set_page_config(page_title="Multimodal AI Studio", layout="wide", page_icon="AI")
 
-mode_labels = {
-    "📝 Text Generation": "Text",
-    "🎨 Image Generation": "Image",
-    "🎙️ Audio Generation": "Audio",
-}
+
+@st.cache_resource(show_spinner="Building document index...")
+def load_rag_retriever(file_bytes: bytes, file_signature: str):
+    return setup_rag_components(file_bytes)
+
+
+def active_model_label(current_mode: str) -> str:
+    if current_mode == "Text":
+        return TEXT_MODEL_NAME
+    if current_mode == "Image":
+        image_model = st.session_state.selected_image_model
+        return IMAGE_MODELS[image_model]["label"]
+    return AUDIO_MODEL_NAME
+
+
+def latest_asset_message(history: list[dict]) -> dict | None:
+    for message in reversed(history):
+        if message["role"] == "assistant" and message["kind"] in {"image", "audio"}:
+            return message
+    return None
+
+
+def get_short_term_memory(history: list[dict], limit: int = 6) -> list[dict]:
+    memory_items = []
+    for message in history:
+        if message.get("kind") == "error":
+            continue
+        if message["role"] not in {"user", "assistant"}:
+            continue
+        if not str(message.get("content", "")).strip():
+            continue
+        memory_items.append(
+            {
+                "role": message["role"],
+                "kind": message.get("kind", "text"),
+                "content": str(message.get("content", "")).strip(),
+            }
+        )
+    return memory_items[-limit:]
+
+
+def recent_memory_topics(memory: list[dict], limit: int = 3) -> list[str]:
+    topics = [item["content"] for item in memory if item["role"] == "user"]
+    return topics[-limit:]
+
+
+def append_result_to_history(mode: str, result: dict) -> None:
+    history = st.session_state.conversations[mode]
+    if result["ok"]:
+        history.append(
+            build_message(
+                role="assistant",
+                kind=result["kind"],
+                content=result.get("content", ""),
+                path=result.get("path", ""),
+                model=result.get("model", ""),
+                latency=result.get("latency", 0.0),
+                meta=result.get("meta", {}),
+            )
+        )
+    else:
+        history.append(
+            build_message(
+                role="assistant",
+                kind="error",
+                content=result.get("error", "Something went wrong."),
+                model=result.get("model", ""),
+                latency=result.get("latency", 0.0),
+                meta=result.get("meta", {}),
+            )
+        )
+
+
+initialize_session_state(DEFAULT_IMAGE_MODEL)
+apply_theme(st.session_state.theme)
 
 with st.sidebar:
-    st.title("Multi Tasker AI")
-    st.divider()
-    selected_mode_display = st.radio(
-        "Select Mode",
-        list(mode_labels.keys()),
-        index=list(mode_labels.values()).index(st.session_state.current_mode),
-        label_visibility="collapsed",
-    )
-    st.session_state.current_mode = mode_labels[selected_mode_display]
-    st.divider()
+    render_sidebar_brand()
+    st.markdown("<div class='divider-space'></div>", unsafe_allow_html=True)
 
-    if st.session_state.current_mode == "Text":
-        st.header("Document Context (Optional)")
+    st.radio(
+        "Workspace",
+        list(MODE_CONFIG.keys()),
+        key="current_mode",
+        format_func=lambda mode: MODE_CONFIG[mode]["nav_label"],
+    )
+    st.radio(
+        "Theme",
+        list(THEMES.keys()),
+        key="theme",
+        horizontal=True,
+    )
+
+    st.markdown("<div class='divider-space'></div>", unsafe_allow_html=True)
+    current_mode = st.session_state.current_mode
+
+    if current_mode == "Text":
+        st.subheader("Gemini settings")
+        st.text_input(
+            "Gemini API key",
+            type="password",
+            key="gemini_api_key",
+            help="Stored only for the current session. You can also set GEMINI_API_KEY in your environment.",
+        )
+        st.caption("Text chat uses Gemini 2.5 Flash. Basic greetings still work without the key, but full answers need it.")
+
+        st.subheader("Document context")
         uploaded_file = st.file_uploader(
-            "Upload PDF",
+            "Upload a PDF",
             type="pdf",
-            key="text_pdf_uploader_sidebar",
-            help="Attach a PDF to enable retrieval-augmented responses.",
+            key="text_pdf_uploader",
+            help="Use your own document to ground text answers.",
         )
         if uploaded_file is not None:
-            if st.session_state.text_uploaded_file_name != uploaded_file.name:
-                retriever = load_rag_retriever(uploaded_file.getvalue(), uploaded_file.name)
+            file_bytes = uploaded_file.getvalue()
+            signature = hashlib.sha1(file_bytes).hexdigest()
+            if st.session_state.text_uploaded_signature != signature:
+                retriever = load_rag_retriever(file_bytes, signature)
                 if retriever:
                     st.session_state.rag_retriever = retriever
+                    st.session_state.text_uploaded_signature = signature
                     st.session_state.text_uploaded_file_name = uploaded_file.name
-                    st.success(f"RAG Active: {uploaded_file.name}")
+                    chunk_count = getattr(retriever, "chunk_count", 0)
+                    page_count = getattr(retriever, "page_count", 0)
+                    st.success(
+                        f"Indexed {uploaded_file.name} with {chunk_count} chunks across {page_count} pages."
+                    )
                 else:
                     st.session_state.rag_retriever = None
+                    st.session_state.text_uploaded_signature = None
                     st.session_state.text_uploaded_file_name = None
-                    st.error("Failed to build RAG retriever.")
-        elif st.session_state.text_uploaded_file_name:
+                    st.error("The PDF could not be indexed.")
+        elif st.session_state.text_uploaded_signature:
             st.session_state.rag_retriever = None
+            st.session_state.text_uploaded_signature = None
             st.session_state.text_uploaded_file_name = None
-            load_rag_retriever.clear()
-            st.info("RAG context cleared.")
+            st.info("Document context removed.")
 
-        st.divider()
-        st.header("Model")
-        st.info("Using Model: google/flan-t5-base")
+        st.info(f"Text model: {TEXT_MODEL_NAME}")
+        st.caption("PDF context uses fast local chunking and retrieval, so upload should complete quickly.")
 
-    elif st.session_state.current_mode == "Image":
-        st.header("Model Selection")
-        models = ["runwayml/stable-diffusion-v1-5", "stabilityai/sdxl-turbo"]
-        st.session_state.selected_image_model = st.selectbox(
-            "Choose Image Model",
-            models,
-            index=models.index(st.session_state.selected_image_model),
-            help="SDXL Turbo is faster; Stable Diffusion v1.5 is higher quality.",
+    elif current_mode == "Image":
+        st.subheader("Image model")
+        st.selectbox(
+            "Choose a generation model",
+            list(IMAGE_MODELS.keys()),
+            key="selected_image_model",
+            format_func=lambda model_id: (
+                f"{IMAGE_MODELS[model_id]['label']}  |  {IMAGE_MODELS[model_id]['description']}"
+            ),
         )
+        st.caption("Diffusion models are much faster on GPU. SDXL Turbo is best for low-latency previews.")
 
-    elif st.session_state.current_mode == "Audio":
-        st.header("ElevenLabs API Key")
-        st.session_state.elevenlabs_key = st.text_input(
-            "API Key",
+    else:
+        st.subheader("Audio settings")
+        st.text_input(
+            "ElevenLabs API key",
             type="password",
-            placeholder="Enter ElevenLabs key",
-            value=st.session_state.elevenlabs_key,
+            key="audio_api_key",
+            help="Stored only for the current session. Use environment variables for deployment.",
         )
+        st.caption("Keep API keys in environment variables or secrets when you deploy this app.")
 
-st.header(f"{selected_mode_display} Interface")
-
-if st.session_state.current_mode == "Text":
-    st.caption("Using Model: google/flan-t5-base")
-    if not st.session_state.text_messages:
-        st.info("Ask anything to get started.")
-    for msg in st.session_state.text_messages:
-        with st.chat_message(msg["role"]):
-            st.markdown(msg["content"])
-
-    user_prompt = st.chat_input("Ask anything…")
-    if user_prompt is not None:
-        prompt = user_prompt.strip()
-        if prompt:
-            st.session_state.text_messages.append({"role": "user", "content": prompt})
-            with st.spinner("Thinking..."):
-                reply = generate_text_response(prompt, retriever=st.session_state.rag_retriever)
-            st.session_state.text_messages.append({"role": "assistant", "content": reply})
+    st.markdown("<div class='divider-space'></div>", unsafe_allow_html=True)
+    clear_current, clear_all = st.columns(2)
+    with clear_current:
+        if st.button("Clear mode"):
+            st.session_state.conversations[current_mode] = []
             st.rerun()
+    with clear_all:
+        if st.button("Clear all"):
+            st.session_state.conversations = {mode: [] for mode in MODE_CONFIG}
+            st.rerun()
+
+current_mode = st.session_state.current_mode
+history = st.session_state.conversations[current_mode]
+rag_active = current_mode == "Text" and st.session_state.rag_retriever is not None
+gemini_ready = bool(st.session_state.gemini_api_key.strip()) or bool(os.getenv("GEMINI_API_KEY", "")) or bool(os.getenv("GOOGLE_API_KEY", ""))
+audio_ready = bool(st.session_state.audio_api_key.strip()) or bool(os.getenv("ELEVENLABS_API_KEY", ""))
+artifact_count = sum(1 for item in history if item["kind"] in {"image", "audio"} and item.get("path"))
+mode_config = MODE_CONFIG[current_mode]
+
+render_hero(current_mode, rag_active)
+
+main_col, side_col = st.columns([1.65, 0.85], gap="large")
+
+with main_col:
+    st.markdown(
+        f"""
+        <div class="panel-card timeline-intro">
+            <div class="eyebrow">Conversation Feed</div>
+            <h2 class="panel-title">{html.escape(mode_config["nav_label"])}</h2>
+            <p class="card-copy">Your chat stays scrollable above a shared fixed composer, so text, image, and audio all feel like one continuous workspace.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    history_container = st.container(height=680, border=False)
+    with history_container:
+        if history:
+            for item in history:
+                render_message(item)
         else:
-            st.warning("Please enter a prompt.")
+            render_empty_state(current_mode)
 
-elif st.session_state.current_mode == "Image":
-    st.caption(f"Using Model: {st.session_state.selected_image_model}")
-    for msg in st.session_state.image_messages:
-        with st.chat_message(msg["role"]):
-            if msg.get("kind") == "image" and os.path.exists(msg["content"]):
-                st.image(msg["content"])
-            else:
-                st.markdown(msg["content"])
+with side_col:
+    render_status_panel(
+        current_mode=current_mode,
+        history_count=len(history),
+        artifact_count=artifact_count,
+        active_model=active_model_label(current_mode),
+        rag_active=rag_active,
+        gemini_ready=gemini_ready,
+        audio_ready=audio_ready,
+    )
 
-    with st.form("image_prompt_form", clear_on_submit=False):
-        st.session_state.image_prompt_buffer = st.text_area(
-            "Image Prompt",
-            value=st.session_state.image_prompt_buffer,
-            placeholder="Describe the image you want to generate...",
+    if current_mode == "Text" and st.session_state.text_uploaded_file_name:
+        st.markdown(
+            f"""
+            <div class="panel-card">
+                <div class="metric-label">Document source</div>
+                <div class="metric-value" style="font-size: 1.05rem;">{st.session_state.text_uploaded_file_name}</div>
+                <p class="caption-text">Responses can reference retrieved chunks from this file.</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
-        submitted = st.form_submit_button("Generate Image", type="primary")
 
-    if submitted:
-        prompt = st.session_state.image_prompt_buffer.strip()
-        if not prompt:
-            st.warning("Please enter an image prompt before submitting.")
+    if current_mode == "Text":
+        memory_topics = recent_memory_topics(get_short_term_memory(history))
+        if memory_topics:
+            memory_lines = "".join(
+                f"<li>{html.escape(topic[:110])}</li>" for topic in memory_topics
+            )
+            st.markdown(
+                f"""
+                <div class="panel-card">
+                    <div class="metric-label">Short-term memory</div>
+                    <div class="metric-value" style="font-size: 1.05rem;">Recent session context</div>
+                    <p class="caption-text">The last few text turns are reused to keep follow-up answers coherent.</p>
+                    <ul>{memory_lines}</ul>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
         else:
-            st.session_state.image_messages.append({"role": "user", "content": prompt})
-            with st.spinner("Generating image..."):
-                image_path = generate_image(prompt, st.session_state.selected_image_model)
-            if os.path.exists(image_path):
-                st.session_state.image_messages.append(
-                    {"role": "assistant", "content": image_path, "kind": "image"}
+            st.markdown(
+                """
+                <div class="panel-card">
+                    <div class="metric-label">Short-term memory</div>
+                    <div class="metric-value" style="font-size: 1.05rem;">Waiting for context</div>
+                    <p class="caption-text">Recent text prompts from this session will appear here and be used for follow-up questions.</p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+    latest_asset = latest_asset_message(history)
+    if latest_asset and latest_asset.get("path") and Path(latest_asset["path"]).exists():
+        st.markdown(
+            """
+            <div class="panel-card">
+                <div class="metric-label">Latest output</div>
+                <div class="metric-value" style="font-size: 1.05rem;">Recent artifact</div>
+                <p class="caption-text">Preview the most recent downloadable result.</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if latest_asset["kind"] == "image":
+            st.image(latest_asset["path"], use_container_width=True)
+        else:
+            st.audio(latest_asset["path"], format="audio/mp3")
+
+    st.markdown(
+        """
+        <div class="panel-card">
+            <div class="metric-label">Experience</div>
+            <div class="metric-value" style="font-size: 1.05rem;">Shared bottom composer</div>
+            <p class="caption-text">All three modes now use the same fixed bottom prompt field, with the content area scrolling independently above it.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+user_prompt = st.chat_input(mode_config["placeholder"], key="global_chat_prompt")
+
+if user_prompt is not None:
+    prompt = user_prompt.strip()
+    if not prompt:
+        st.warning("Please enter a prompt before submitting.")
+    else:
+        text_memory = get_short_term_memory(history) if current_mode == "Text" else []
+        st.session_state.conversations[current_mode].append(
+            build_message(role="user", kind="text", content=prompt)
+        )
+
+        with st.spinner(MODE_CONFIG[current_mode]["spinner_label"]):
+            if current_mode == "Text":
+                result = generate_text_response(
+                    prompt,
+                    retriever=st.session_state.rag_retriever,
+                    memory=text_memory,
+                    api_key=st.session_state.gemini_api_key,
                 )
+            elif current_mode == "Image":
+                result = generate_image(prompt, st.session_state.selected_image_model)
             else:
-                st.session_state.image_messages.append({"role": "assistant", "content": image_path})
-            st.session_state.image_prompt_buffer = ""
-            st.rerun()
+                result = generate_audio(prompt, api_key=st.session_state.audio_api_key)
 
-elif st.session_state.current_mode == "Audio":
-    st.caption("Using Model: ElevenLabs")
-    for msg in st.session_state.audio_messages:
-        with st.chat_message(msg["role"]):
-            if msg.get("kind") == "audio" and os.path.exists(msg["content"]):
-                st.audio(msg["content"])
-            else:
-                st.markdown(msg["content"])
-
-    with st.form("audio_prompt_form", clear_on_submit=False):
-        st.session_state.audio_prompt_buffer = st.text_area(
-            "Speech Prompt",
-            value=st.session_state.audio_prompt_buffer,
-            placeholder="Enter text to generate audio...",
-        )
-        submitted = st.form_submit_button("Generate Audio", type="primary")
-
-    if submitted:
-        prompt = st.session_state.audio_prompt_buffer.strip()
-        if not prompt:
-            st.warning("Please enter text before submitting.")
-        elif not st.session_state.elevenlabs_key:
-            st.error("Please set your ElevenLabs API key in the sidebar.")
-        else:
-            st.session_state.audio_messages.append({"role": "user", "content": prompt})
-            with st.spinner("Generating audio..."):
-                audio_path = generate_audio(prompt, st.session_state.elevenlabs_key)
-            if os.path.exists(audio_path):
-                st.session_state.audio_messages.append(
-                    {"role": "assistant", "content": audio_path, "kind": "audio"}
-                )
-            else:
-                st.session_state.audio_messages.append({"role": "assistant", "content": audio_path})
-            st.session_state.audio_prompt_buffer = ""
-            st.rerun()
+        append_result_to_history(current_mode, result)
+        st.rerun()
