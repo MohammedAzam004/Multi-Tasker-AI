@@ -43,38 +43,38 @@ MODE_CONFIG = {
 
 THEMES = {
     "Dark": {
-        "bg": "#0f1115",
-        "bg_secondary": "#171a21",
-        "surface": "rgba(28, 30, 37, 0.82)",
-        "surface_strong": "rgba(24, 26, 33, 0.96)",
-        "border": "rgba(212, 154, 58, 0.16)",
-        "text": "#f6efe5",
-        "muted": "#b4a89a",
-        "primary": "#d49a3a",
-        "secondary": "#211d22",
-        "accent": "#4ca79a",
-        "success": "#74c58d",
-        "danger": "#e07b70",
-        "glow_one": "rgba(212, 154, 58, 0.18)",
-        "glow_two": "rgba(76, 167, 154, 0.14)",
-        "shadow": "0 28px 70px rgba(0, 0, 0, 0.38)",
+        "bg": "#09090b",
+        "bg_secondary": "#18181b",
+        "surface": "rgba(24, 24, 27, 0.65)",
+        "surface_strong": "rgba(39, 39, 42, 0.9)",
+        "border": "rgba(255, 255, 255, 0.08)",
+        "text": "#fafafa",
+        "muted": "#a1a1aa",
+        "primary": "#818cf8",
+        "secondary": "#27272a",
+        "accent": "#a78bfa",
+        "success": "#10b981",
+        "danger": "#ef4444",
+        "glow_one": "rgba(129, 140, 248, 0.15)",
+        "glow_two": "rgba(167, 139, 250, 0.15)",
+        "shadow": "0 8px 32px rgba(0, 0, 0, 0.4)",
     },
     "Light": {
-        "bg": "#f4efe8",
-        "bg_secondary": "#fcfaf6",
-        "surface": "rgba(255, 251, 245, 0.92)",
-        "surface_strong": "rgba(255, 255, 255, 0.98)",
-        "border": "rgba(181, 118, 25, 0.14)",
-        "text": "#251d17",
-        "muted": "#6d6259",
-        "primary": "#b57619",
-        "secondary": "#efe0c7",
-        "accent": "#1f7f73",
-        "success": "#2d7c4d",
-        "danger": "#b0493f",
-        "glow_one": "rgba(181, 118, 25, 0.14)",
-        "glow_two": "rgba(31, 127, 115, 0.12)",
-        "shadow": "0 18px 50px rgba(93, 75, 41, 0.09)",
+        "bg": "#f8fafc",
+        "bg_secondary": "#ffffff",
+        "surface": "rgba(255, 255, 255, 0.75)",
+        "surface_strong": "rgba(255, 255, 255, 0.95)",
+        "border": "rgba(0, 0, 0, 0.06)",
+        "text": "#0f172a",
+        "muted": "#64748b",
+        "primary": "#4f46e5",
+        "secondary": "#f1f5f9",
+        "accent": "#7c3aed",
+        "success": "#10b981",
+        "danger": "#ef4444",
+        "glow_one": "rgba(79, 70, 229, 0.08)",
+        "glow_two": "rgba(124, 58, 237, 0.08)",
+        "shadow": "0 8px 32px rgba(0, 0, 0, 0.06)",
     },
 }
 
@@ -121,58 +121,60 @@ def apply_theme(theme_name: str) -> None:
         }}
 
         @keyframes ambientShift {{
-            0% {{ background-position: 0% 0%, 100% 0%, 50% 0%; }}
-            50% {{ background-position: 10% 5%, 90% 8%, 50% 100%; }}
-            100% {{ background-position: 0% 0%, 100% 0%, 50% 0%; }}
+            0% {{ background-position: 0% 0%; }}
+            50% {{ background-position: 100% 100%; }}
+            100% {{ background-position: 0% 0%; }}
         }}
 
         @keyframes cardRise {{
-            from {{
-                opacity: 0;
-                transform: translateY(16px);
-            }}
-            to {{
-                opacity: 1;
-                transform: translateY(0);
-            }}
-        }}
-
-        @keyframes borderGlow {{
-            0%, 100% {{ box-shadow: var(--shadow); }}
-            50% {{ box-shadow: 0 22px 52px rgba(212, 154, 58, 0.12); }}
+            from {{ opacity: 0; transform: translateY(12px); }}
+            to {{ opacity: 1; transform: translateY(0); }}
         }}
 
         @keyframes composerFloat {{
-            from {{
-                opacity: 0;
-                transform: translateY(12px);
-            }}
-            to {{
-                opacity: 1;
-                transform: translateY(0);
-            }}
+            from {{ opacity: 0; transform: translateY(20px); }}
+            to {{ opacity: 1; transform: translateY(0); }}
         }}
 
         .stApp {{
-            background:
-                radial-gradient(circle at top left, {palette["glow_one"]}, transparent 32%),
-                radial-gradient(circle at top right, {palette["glow_two"]}, transparent 28%),
-                linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg) 100%);
-            background-size: 140% 140%, 130% 130%, 100% 100%;
-            animation: ambientShift 20s ease-in-out infinite;
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg) 100%) !important;
             color: var(--text);
-            font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+            font-family: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            letter-spacing: -0.01em;
+        }}
+
+        /* Subtle mesh gradients behind content */
+        .stApp::before {{
+            content: '';
+            position: fixed;
+            top: -10%; left: -10%; width: 50%; height: 50%;
+            background: radial-gradient(circle, var(--glow-one) 0%, transparent 60%);
+            z-index: -1; pointer-events: none;
+            animation: ambientShift 25s ease-in-out infinite alternate;
+        }}
+        .stApp::after {{
+            content: '';
+            position: fixed;
+            bottom: -10%; right: -10%; width: 50%; height: 50%;
+            background: radial-gradient(circle, var(--glow-two) 0%, transparent 60%);
+            z-index: -1; pointer-events: none;
+            animation: ambientShift 30s ease-in-out infinite alternate-reverse;
+        }}
+
+        [data-testid="stHeader"] {{
+            background: transparent !important;
         }}
 
         .main .block-container {{
-            max-width: 1440px;
-            padding-top: 2rem;
-            padding-bottom: 8rem;
+            max-width: 1280px;
+            padding-top: 3rem;
+            padding-bottom: 10rem;
         }}
 
         [data-testid="stSidebar"] {{
-            background: linear-gradient(180deg, var(--surface-strong) 0%, rgba(7, 17, 31, 0.04) 100%);
+            background: var(--surface-strong);
             border-right: 1px solid var(--border);
+            box-shadow: 2px 0 24px rgba(0, 0, 0, 0.02);
         }}
 
         [data-testid="stSidebar"] * {{
@@ -184,223 +186,293 @@ def apply_theme(theme_name: str) -> None:
         .empty-card {{
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 28px;
-            padding: 1.2rem 1.25rem;
+            border-radius: 20px;
+            padding: 1.5rem;
             box-shadow: var(--shadow);
-            backdrop-filter: blur(18px);
-            animation: cardRise 0.5s ease both;
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            animation: cardRise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }}
+
+        .panel-card:hover, .empty-card:hover {{
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.08);
         }}
 
         .hero-card {{
-            padding: 1.65rem;
-            margin-bottom: 1rem;
-            position: relative;
-            overflow: hidden;
-            animation: cardRise 0.6s ease both, borderGlow 7s ease-in-out infinite;
-        }}
-
-        .hero-card::after {{
-            content: "";
-            position: absolute;
-            inset: -20% auto auto 50%;
-            width: 240px;
-            height: 240px;
-            border-radius: 999px;
-            background: radial-gradient(circle, {palette["glow_one"]} 0%, transparent 70%);
-            transform: translateX(-50%);
-            pointer-events: none;
+            padding: 2.5rem;
+            margin-bottom: 2rem;
+            background: linear-gradient(145deg, var(--surface) 0%, var(--surface-strong) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
         }}
 
         .eyebrow {{
             display: inline-block;
-            margin-bottom: 0.85rem;
-            padding: 0.3rem 0.7rem;
+            margin-bottom: 1rem;
+            padding: 0.4rem 1rem;
             border-radius: 999px;
-            background: rgba(212, 154, 58, 0.12);
-            border: 1px solid rgba(212, 154, 58, 0.22);
+            background: var(--secondary);
+            border: 1px solid var(--border);
             color: var(--primary);
-            font-size: 0.78rem;
-            font-weight: 700;
-            letter-spacing: 0.04em;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
             text-transform: uppercase;
         }}
 
-        .hero-title,
-        .panel-title {{
+        .hero-title {{
             margin: 0;
-            font-family: Georgia, "Segoe UI", serif;
-            font-size: 1.65rem;
-            font-weight: 700;
-            line-height: 1.2;
+            font-size: 2.2rem;
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -0.02em;
             color: var(--text);
+            background: linear-gradient(135deg, var(--text) 0%, var(--muted) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
         }}
 
         .panel-title {{
-            font-size: 1.05rem;
-            margin-bottom: 0.35rem;
+            margin: 0 0 0.5rem 0;
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--text);
         }}
 
         .hero-copy,
         .caption-text,
         .card-copy {{
             color: var(--muted);
-            margin: 0;
+            margin: 0.5rem 0 0 0;
             line-height: 1.6;
+            font-size: 0.95rem;
+        }}
+
+        .hero-copy {{
+            font-size: 1.1rem;
+            margin-bottom: 1.5rem;
+            max-width: 80%;
         }}
 
         .panel-card ul {{
-            margin: 0.7rem 0 0 1rem;
+            margin: 1rem 0 0 1.2rem;
             padding: 0;
             color: var(--text);
+            font-size: 0.95rem;
         }}
 
         .panel-card li {{
-            margin-bottom: 0.35rem;
+            margin-bottom: 0.5rem;
         }}
 
         .status-row {{
             display: flex;
-            gap: 0.5rem;
+            gap: 0.6rem;
             flex-wrap: wrap;
-            margin-top: 1rem;
+            margin-top: 1.2rem;
         }}
 
         .status-pill,
         .meta-pill {{
             display: inline-flex;
             align-items: center;
-            gap: 0.3rem;
-            padding: 0.35rem 0.7rem;
-            border-radius: 999px;
+            gap: 0.4rem;
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
             border: 1px solid var(--border);
-            background: rgba(255, 255, 255, 0.05);
+            background: var(--surface-strong);
             color: var(--text);
-            font-size: 0.78rem;
+            font-size: 0.8rem;
+            font-weight: 500;
         }}
 
         .metric-value {{
-            font-size: 1.55rem;
+            font-size: 1.8rem;
             font-weight: 700;
             color: var(--text);
-            margin: 0.2rem 0;
+            margin: 0.3rem 0;
+            letter-spacing: -0.02em;
         }}
 
         .metric-label {{
-            font-size: 0.82rem;
+            font-size: 0.75rem;
+            font-weight: 600;
             color: var(--muted);
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.06em;
         }}
 
         div[data-testid="stChatMessage"] {{
-            animation: cardRise 0.35s ease both;
+            animation: cardRise 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+            padding: 0.5rem 0;
         }}
 
         div[data-testid="stChatMessageContent"] {{
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, var(--surface) 100%);
-            border: 1px solid var(--border);
-            border-radius: 22px;
-            padding: 1rem 1.05rem;
-            box-shadow: var(--shadow);
+            background: transparent;
+            padding: 0;
         }}
 
-        div[data-testid="stChatMessageContent"] p,
-        div[data-testid="stChatMessageContent"] li {{
-            color: var(--text);
+        div[data-testid="stChatMessage"] [data-testid="chatAvatarIcon-user"] {{
+            background-color: var(--primary) !important;
         }}
 
-        div[data-testid="stTextArea"] textarea,
-        div[data-testid="stTextInput"] input,
-        div[data-baseweb="select"] > div,
-        div[data-testid="stFileUploader"] section {{
-            background: var(--surface-strong) !important;
+        /* Universal Input Styling */
+        div[data-baseweb="input"],
+        div[data-baseweb="textarea"],
+        div[data-baseweb="base-input"],
+        div[data-baseweb="select"] > div {{
+            background-color: var(--surface-strong) !important;
             border: 1px solid var(--border) !important;
-            border-radius: 20px !important;
-            color: var(--text) !important;
+            border-radius: 12px !important;
+            transition: all 0.2s ease !important;
         }}
 
-        div[data-baseweb="base-input"] textarea::placeholder,
-        div[data-baseweb="input"] input::placeholder {{
+        div[data-baseweb="input"]:focus-within,
+        div[data-baseweb="textarea"]:focus-within,
+        div[data-baseweb="base-input"]:focus-within {{
+            border-color: var(--primary) !important;
+            box-shadow: 0 0 0 2px var(--glow-one) !important;
+        }}
+
+        div[data-baseweb="input"] input,
+        div[data-baseweb="textarea"] textarea,
+        div[data-baseweb="base-input"] textarea {{
+            background-color: transparent !important;
+            color: var(--text) !important;
+            -webkit-text-fill-color: var(--text) !important;
+        }}
+
+        div[data-baseweb="input"] input::placeholder,
+        div[data-baseweb="textarea"] textarea::placeholder,
+        div[data-baseweb="base-input"] textarea::placeholder {{
+            color: var(--muted) !important;
+            -webkit-text-fill-color: var(--muted) !important;
+        }}
+
+        /* Icons inside inputs (like the eye icon for passwords) */
+        div[data-baseweb="input"] svg {{
+            fill: var(--muted) !important;
             color: var(--muted) !important;
         }}
 
+        /* File Uploader styling */
+        div[data-testid="stFileUploader"] section {{
+            background-color: var(--surface-strong) !important;
+            border: 1px dashed var(--border) !important;
+            border-radius: 12px !important;
+        }}
+        
+        div[data-testid="stFileUploader"] button {{
+            background: linear-gradient(180deg, var(--primary) 0%, var(--accent) 100%) !important;
+            color: white !important;
+            border-radius: 12px !important;
+            border: none !important;
+            box-shadow: 0 4px 12px var(--glow-one) !important;
+            font-weight: 600 !important;
+            padding: 0.5rem 1.2rem !important;
+            transition: transform 0.2s ease;
+        }}
+        
+        div[data-testid="stFileUploader"] button:hover {{
+            transform: translateY(-1px);
+            filter: brightness(1.1);
+        }}
+
+        /* Bottom block container (Streamlit 1.30+) */
+        [data-testid="stBottom"],
+        [data-testid="stBottom"] > div {{
+            background: transparent !important;
+        }}
+
+        /* Floating Pill Chat Input */
         [data-testid="stChatInput"] {{
-            position: sticky;
-            bottom: 0.85rem;
+            position: sticky !important;
+            bottom: 2rem !important;
             z-index: 20;
-            padding-top: 1rem;
-            background: linear-gradient(180deg, transparent 0%, rgba(15, 17, 21, 0.06) 20%, var(--bg) 80%);
-            animation: composerFloat 0.45s ease both;
+            padding: 0 1rem !important;
+            background: transparent !important;
+            animation: composerFloat 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
         }}
 
         [data-testid="stChatInput"] > div {{
-            max-width: 980px;
+            width: 100% !important;
+            max-width: 860px !important;
             margin: 0 auto;
-            border: 1px solid rgba(212, 154, 58, 0.18);
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, var(--surface-strong) 100%);
-            border-radius: 26px;
-            padding: 0.55rem 0.7rem;
-            box-shadow: var(--shadow);
-            backdrop-filter: blur(18px);
+            border: 1px solid var(--border) !important;
+            background-color: var(--surface-strong) !important;
+            border-radius: 32px !important;
+            padding: 0.4rem 0.8rem !important;
+            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.12), 0 4px 16px rgba(0, 0, 0, 0.06) !important;
+            backdrop-filter: blur(32px) saturate(180%);
+            -webkit-backdrop-filter: blur(32px);
+        }}
+        
+        /* Inner container in stChatInput must be transparent to fit the pill */
+        [data-testid="stChatInput"] div[data-baseweb="textarea"],
+        [data-testid="stChatInput"] div[data-baseweb="base-input"] {{
+            background-color: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
         }}
 
         [data-testid="stChatInput"] textarea {{
             color: var(--text) !important;
-            background: transparent !important;
-        }}
-
-        [data-testid="stChatInput"] textarea::placeholder {{
-            color: var(--muted) !important;
+            background-color: transparent !important;
+            padding-left: 0.5rem !important;
+            font-size: 1.05rem !important;
         }}
 
         [data-testid="stChatInputSubmitButton"] button {{
-            border-radius: 18px !important;
-            min-width: 2.8rem;
-            min-height: 2.8rem;
-            border: 1px solid rgba(212, 154, 58, 0.24) !important;
-            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%) !important;
+            border-radius: 50% !important;
+            min-width: 2.6rem !important;
+            min-height: 2.6rem !important;
+            background: var(--primary) !important;
+            border: none !important;
             color: white !important;
+            box-shadow: 0 4px 12px var(--glow-one) !important;
+            transition: transform 0.2s ease, filter 0.2s ease;
+        }}
+        [data-testid="stChatInputSubmitButton"] button:hover {{
+            transform: scale(1.05);
+            filter: brightness(1.1);
         }}
 
         div[data-testid="stButton"] > button,
         div[data-testid="stDownloadButton"] > button,
         div[data-testid="stFormSubmitButton"] button {{
             width: 100%;
-            border-radius: 16px;
-            border: 1px solid rgba(212, 154, 58, 0.18);
-            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
-            color: white;
-            font-weight: 700;
-            padding: 0.68rem 1rem;
-            box-shadow: 0 14px 30px rgba(181, 118, 25, 0.16);
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            background: linear-gradient(180deg, var(--primary) 0%, var(--accent) 100%) !important;
+            color: white !important;
+            font-weight: 600;
+            padding: 0.6rem 1.2rem;
+            box-shadow: 0 4px 12px var(--glow-one);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
         }}
 
         div[data-testid="stButton"] > button:hover,
         div[data-testid="stDownloadButton"] > button:hover,
         div[data-testid="stFormSubmitButton"] button:hover {{
-            border-color: rgba(212, 154, 58, 0.35);
-            filter: brightness(1.02);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px var(--glow-two);
         }}
 
         div[data-testid="stVerticalBlock"] div[style*="overflow: auto"] {{
             border: 1px solid var(--border);
-            border-radius: 28px;
-            padding: 0.85rem 0.7rem 1rem 0.7rem;
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, rgba(255, 255, 255, 0.01) 100%);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+            border-radius: 16px;
+            padding: 1rem;
+            background: var(--surface);
         }}
 
         div[data-testid="stVerticalBlock"] div[style*="overflow: auto"]::-webkit-scrollbar {{
-            width: 10px;
+            width: 6px;
         }}
 
         div[data-testid="stVerticalBlock"] div[style*="overflow: auto"]::-webkit-scrollbar-thumb {{
-            background: linear-gradient(180deg, var(--primary) 0%, var(--accent) 100%);
+            background: var(--muted);
             border-radius: 999px;
-        }}
-
-        .timeline-intro {{
-            margin-bottom: 0.8rem;
         }}
 
         div[data-testid="stRadio"] label,
